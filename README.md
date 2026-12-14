@@ -1,105 +1,70 @@
 # NCERT Biology Dataset Explorer
 
-A small Python utility for checking the NCERT Biology PDF corpus against its
-metadata. It counts physical PDF pages, compares them with `physical_page_count`
-in `manifest.json`, and checks the page records in `pages.jsonl` for missing or
-duplicate IDs and page positions.
+A small Python validator for the NCERT Biology PDF corpus. It compares physical PDF page counts with `manifest.json` and checks the page records in `pages.jsonl` for missing/duplicate IDs, unknown document references, and missing, invalid, out-of-range, or duplicate physical-page positions.
 
 ## Requirements
 
-- Python **3.12.10**
-- The NCERT Biology dataset files, stored locally
-- `manifest.json` and `pages.jsonl` from the RAGUnderPressure repository
+- Python 3.12.10 (the version specified by the task)
+- PyMuPDF
+
+The implementation was executed and verified in this environment with **Python 3.13.5**. It has not yet been independently executed under Python 3.12.10, so do not interpret the environment test as a 3.12.10 test.
 
 ## Setup
 
-1. Download and extract the NCERT Biology dataset from the Google Drive folder
-   linked in [RAGUnderPressure Task 02](https://github.com/opencodeiiita/RAGUnderPressure/issues/40).
-2. Keep the extracted folder structure and original PDF filenames unchanged.
-   The dataset should contain paths such as:
-
-   ```text
-   NCERT_RAG_DATA/
-   ├── Class_11/
-   │   └── Biology/
-   │       └── The Living World.pdf
-   └── Class_12/
-       └── Biology/
-           └── ...
-   ```
-
-3. Obtain `manifest.json` and `pages.jsonl` from the
-   [RAGUnderPressure data directory](https://github.com/opencodeiiita/RAGUnderPressure/tree/main/data).
-   Keep both files in a local `data/` directory alongside this repository:
-
-   ```text
-   project-folder/
-   ├── data/
-   │   ├── manifest.json
-   │   └── pages.jsonl
-   ├── NCERT_RAG_DATA/
-   └── ncert-biology-dataset-explorer/
-       ├── README.md
-       └── scripts/
-           └── validate_dataset.py
-   ```
-
-4. Install the dependency:
-
-   ```bash
-   python -m pip install PyMuPDF
-   ```
-
-## Run the validation
-
-Run this from the directory that contains `data/`, `NCERT_RAG_DATA/`, and the
-cloned/downloaded project folder. Adjust the script path if you place this
-repository elsewhere.
+Install the dependency:
 
 ```bash
-python ncert-biology-dataset-explorer/scripts/validate_dataset.py --manifest data/manifest.json --pages data/pages.jsonl --pdf-root .
+python -m pip install PyMuPDF
 ```
 
-The script prints per-document PDF page counts, class totals, total PDFs/pages,
-missing or unreadable PDFs, page-count mismatches, duplicate Page IDs, and
-missing, out-of-range, or duplicate physical page positions. It exits with
-status `0` when all checks pass, `1` when validation issues are found, and `2`
-when the inputs or environment are invalid.
+Keep the original dataset and metadata outside this repository. The expected local layout is:
 
-## Empty-PDF-folder test
+```text
+your-workspace/
+├── data/
+│   ├── manifest.json
+│   ├── pages.jsonl
+│   └── NCERT_RAG_DATA/
+│       ├── Class_11/Biology/*.pdf
+│       └── Class_12/Biology/*.pdf
+└── ncert-biology-dataset-explorer/
+    └── scripts/validate_dataset.py
+```
 
-This test checks that the script identifies missing PDFs while still reading
-the two metadata files. Create an empty directory and run the same command with
-that directory as `--pdf-root`:
+## Run
+
+From the `ncert-biology-dataset-explorer` repository root, run:
 
 ```bash
-mkdir empty-pdf-folder
-python ncert-biology-dataset-explorer/scripts/validate_dataset.py --manifest data/manifest.json --pages data/pages.jsonl --pdf-root empty-pdf-folder
+python scripts/validate_dataset.py --manifest ../data/manifest.json --pages ../data/pages.jsonl --pdf-root ../data
 ```
 
-The expected behavior is that all manifest PDFs are reported as missing while
-metadata-level checks (Page IDs and physical page positions) still run. The
-validation result should report `ISSUES FOUND`. Do not replace the real dataset
-with this folder when performing the full validation.
+Adjust the paths if your local folders are arranged differently. `--pdf-root` must be the directory immediately containing `NCERT_RAG_DATA/`, because the manifest paths include that folder name.
 
-## Expected dataset totals
+Exit codes:
 
-According to the Task 02 instructions, the complete dataset is expected to
-contain:
+- `0`: all checks passed
+- `1`: validation completed but data issues were found
+- `2`: setup, metadata, or input error
 
-| Dataset section | PDFs | Physical pages |
+## Verified results for corpus `ncert-bio-v1`
+
+Executed against the supplied original dataset:
+
+| Class | PDFs | Readable physical pages |
 |---|---:|---:|
 | Class 11 | 19 | 252 |
 | Class 12 | 13 | 228 |
 | **Total** | **32** | **480** |
 
-The metadata is expected to contain 480 unique Page IDs with no missing or
-duplicate physical page positions. These are task-specified expected values;
-record the results from your own run in your submission report.
+The run found 0 missing/unreadable PDFs, 0 page-count mismatches, 480 page records, 480 unique non-empty Page IDs, 0 missing/empty IDs, 0 duplicate IDs, 0 page-position issue documents, and 0 unknown document references. Result: `ALL CHECKS PASSED` (exit code 0).
+
+### Empty-PDF-folder test
+
+The same metadata files were retained while the PDF root contained no chapter PDFs. The validator reported all 32 PDFs missing, 0 readable PDF pages, and returned exit code 1 with `VALIDATION RESULT: ISSUES FOUND`, as expected.
 
 ## Notes
 
-- The script does not download, modify, or redistribute textbook PDFs.
-- Do not commit the textbook PDFs or extracted textbook content to GitHub.
-- A physical page number is one-based. It is not the same as a zero-based
-  Python/PyMuPDF page index.
+- Do not commit the textbook PDFs or extracted textbook content to this repository.
+- Keep `manifest.json` and `pages.jsonl` local for validation unless the task maintainers explicitly request otherwise.
+- The report for the upstream contribution is a separate file and should be the only file in the submission PR.

@@ -2,5 +2,8 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.env
 NCERT_RAG_DATA/
-empty-pdf-folder/
+*.pdf
+manifest.json
+pages.jsonl
